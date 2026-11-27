@@ -2,14 +2,24 @@
   "id": "./",
   "name": "PHENRA",
   "short_name": "PHENRA",
-  "description": "Phenotype-based Rare-disease Assessment — Research edition",
+  "description": "Phenotype-based Rare-disease Assessment \u2014 Research edition",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f3f6f8",
   "theme_color": "#123748",
   "icons": [
-    {"src":"./PHENRA_install_upgrade/phenra-icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
-    {"src":"./PHENRA_install_upgrade/phenra-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+    {
+      "src": "./zebra-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./zebra-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
