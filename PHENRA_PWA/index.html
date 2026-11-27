@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>PHENRA | Clinical assessment</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f8;color:#203440;font:14px/1.5 system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+header{background:#123748;color:white;padding:15px 3%;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:26px;letter-spacing:2px;margin:0}
+header small{color:#c8dce4}
+main{max-width:1700px;margin:auto;padding:18px 2%}
+h2{font-size:21px;margin:0 0 8px}
+h3{font-size:13px;letter-spacing:.6px;margin:0 0 12px;color:#315667;text-transform:uppercase}
+h4{font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin:12px 0 8px;color:#315667}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:1px solid #c8d4da;background:white;color:#123748;padding:8px 13px;border-radius:5px;font-weight:600;transition:background .15s,border-color .15s}
+button:hover:not(:disabled){background:#eef4f7}
+button.primary{background:#12675e;color:white;border-color:#12675e}
+button.primary:hover:not(:disabled){background:#0e534b}
+button.mini{padding:4px 9px;font-size:11px;border-radius:4px}
+button:disabled{opacity:.45;cursor:not-allowed}
+input:not([type=radio]):not([type=checkbox]),select,textarea{width:100%;border:1px solid #c8d4da;padding:8px 10px;border-radius:5px;background:white;color:inherit}
+textarea{min-height:84px;resize:vertical}
+label.field{display:block;margin:8px 0}
+label.field>span{display:block;font-weight:600;margin-bottom:4px;font-size:13px}
+.panel{background:white;border:1px solid #dbe3e8;border-radius:8px;padding:16px;min-width:0;box-shadow:0 2px 8px rgba(18,55,72,.03)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,.95fr);gap:14px;align-items:start}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px;align-items:center}
+.muted{color:#627580;font-size:12.5px}
+.question{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #e7edf0;font-size:13px}
+.question:last-child{border-bottom:0}
+.choices{display:flex;gap:4px;flex-wrap:nowrap}
+.question .choices label{position:relative;display:flex;align-items:center;justify-content:center;border:1px solid #c8d4da;border-radius:5px;min-height:34px;min-width:44px;padding:4px 8px;font-size:11.5px;font-weight:600;cursor:pointer;user-select:none}
+.question .choices input{position:absolute;opacity:0;width:1px;height:1px}
+.question .choices label:has(input:checked){background:#12675e;color:white;border-color:#12675e}
+.question .choices label:has(input:focus-visible){outline:3px solid #84b9c8;outline-offset:2px}
+input[type=radio],input[type=checkbox]{accent-color:#12675e}
+.cluster{font-size:11px;font-weight:750;letter-spacing:.04em;background:#eaf0f3;padding:6px 8px;border-radius:4px;margin-top:10px;color:#315667;text-transform:uppercase}
+.progressline{display:flex;align-items:center;gap:12px;font-size:12px;color:#315667;margin-bottom:4px}
+.progressline progress{flex:1;accent-color:#12675e;height:8px}
+.signal{padding:16px;border-radius:6px;background:#e9eff2;color:#123748}
+.signal strong{display:block;font-size:25px}
+.signal.high{background:#c85f16;color:white}
+.signal.veryhigh{background:#b4232f;color:white}
+.signal.moderate{background:#f5e7c5;color:#66480a}
+.signal.low{background:#e1eee7;color:#225c43}
+.signal.review{background:#e6eaf0;color:#34465c}
+footer{text-align:center;padding:22px;color:#627580;font-size:12px}
+#notice{white-space:pre-wrap;margin:10px 0;color:#8d3826;position:sticky;top:0;z-index:5}
+#notice:not(:empty){padding:10px;background:#fff4e9;border-radius:5px;border:1px solid #f0cfb3}
+#auth,#verify,#profile,#consent,#config{max-width:560px;margin:20px auto}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+hr{border:0;border-top:1px solid #e0e7eb;margin:16px 0}
+[hidden]{display:none!important}
+table{border-collapse:collapse;width:100%}
+td,th{text-align:left;padding:10px;border-bottom:1px solid #dbe3e8}
+#history{overflow:auto}
+.infection-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.infection-list label{font-size:12.5px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.clinical-gate{border-top:1px solid #dbe3e8;margin-top:12px;padding-top:6px}
+#independentField{border-left:3px solid #12675e;padding-left:10px}
+#gateConflict{font-size:12px;color:#43525b;padding:8px;background:#f4f7f8;border-radius:4px;margin-top:6px}
+#gateConflict.conflict{background:#fff0e5;color:#8d3826;font-weight:600}
+
+/* Smart phenotype & gateway UI */
+.decoder-box{background:#f2f8f7;border:1px solid #c6ded9;border-radius:6px;padding:10px 12px;margin-top:8px;font-size:12.5px}
+.decoder-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.tag-chip{display:inline-block;background:#dff0ec;color:#0e534b;border:1px solid #b5dad2;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600;margin:2px 4px 2px 0}
+.auto-badge{font-size:10.5px;background:#12675e;color:#fff;padding:2px 7px;border-radius:4px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+select option:disabled{color:#9fb0b8;background:#f5f7f8}
+.option-muted-hint{font-size:11.5px;color:#627580;margin-top:3px}
+.shortcut-bar{font-size:11.5px;color:#526671;background:#f7fafb;border:1px solid #e2eaee;border-radius:5px;padding:6px 10px;margin-bottom:10px}
+.report-context{white-space:pre-wrap;font-size:13px;color:#43525b}
+#nextCase{margin-top:10px;width:100%}
+@media(max-width:1100px){.workspace{grid-template-columns:1fr 1.3fr}.workspace>.panel:last-child{grid-column:1/-1}}
+@media(max-width:720px){.workspace{grid-template-columns:1fr}.workspace>.panel:last-child{grid-column:auto}.question{grid-template-columns:1fr}.question .choices label{flex:1;min-height:42px}}
+@media print{header,footer,.toolbar,#notice,#postForm,#printReport,#nextCase,.decoder-box,.shortcut-bar{display:none!important}.workspace{display:block}.workspace>.panel:not(:last-child){display:none}.report-context{color:#111}}
+</style>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#123748">
+<link rel="apple-touch-icon" href="./icon-192.png">
+</head>
+<body>
+<header>
+  <div>
+    <h1>PHENRA</h1>
+    <small>Phenotype-based Rare-disease Assessment</small>
+  </div>
+  <div>
+    <small id="identity">Research edition · v0.4</small>
+    <button hidden id="logout">Sign out</button>
+  </div>
+</header>
+
+<main>
+  <div aria-live="polite" id="notice" role="status"></div>
+
+  <section class="panel" hidden id="config">
+    <h2>Connection setup</h2>
+    <p>Enter the public Supabase publishable or anon key for PHENRA PUBLIC RESEARCH. Never enter a service-role key.</p>
+    <form id="configForm">
+      <label class="field"><span>Public API key</span><input autocomplete="off" id="key" required/></label>
+      <button class="primary">Connect</button>
+    </form>
+  </section>
+
+  <section class="panel" hidden id="auth">
+    <h2>Clinician access</h2>
+    <form id="authForm">
+      <label class="field"><span>Email</span><input autocomplete="email" id="email" required type="email"/></label>
+      <p>Use your email address to sign in or register. No password required.</p>
+      <div class="toolbar"><button class="primary">Send access code</button></div>
+    </form>
+  </section>
+
+  <section class="panel" hidden id="verify"><h2>Verify your email</h2><p>Enter the access code sent to your email address.</p><form id="verifyForm"><label class="field"><span>Email</span><input id="verifyEmail" type="email" readonly required/></label><label class="field"><span>Access code</span><input id="otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,10}" required/></label><div class="toolbar"><button class="primary">Verify and continue</button><button type="button" id="resend">Resend code</button><button type="button" id="backAuth">Back</button></div></form></section><section class="panel" hidden id="profile">
+    <h2>Professional profile</h2>
+    <form id="profileForm">
+      <label class="field"><span>Country of practice</span><input autocomplete="country-name" id="country" maxlength="100" minlength="2" required/></label>
+      <label class="field"><span>Profession / professional designation</span><input autocomplete="organization-title" id="designation" maxlength="100" minlength="2" required/></label>
+      <hr/>
+      <h3>Research participation</h3>
+      <p id="profileConsentStatus" class="muted">Research participation is not currently open. You may register to access the fictional demonstration.</p>
+      <div id="profileConsentArea">
+        <p id="profileConsentText" style="white-space:pre-wrap"></p>
+        <label style="display:flex;align-items:flex-start;gap:8px"><input id="profileConsentCheck" type="checkbox" disabled/> <span>I have read and understood the participant information and voluntarily consent to participate in the PHENRA research programme.</span></label>
+        <p class="muted">Participation is optional. You may continue without consenting.</p>
+      </div>
+      <button class="primary">Continue</button>
+    </form>
+  </section>
+
+  <section class="panel" hidden id="consent">
+    <h2>Research participation</h2>
+    <p id="consentText" style="white-space:pre-wrap"></p>
+    <form id="consentForm">
+      <label><input required type="checkbox"/> I have read and understood the participant information and voluntarily consent to participate in the PHENRA research programme.</label>
+      <div class="toolbar">
+        <button class="primary">Accept and continue</button>
+        <button id="cancelConsent" type="button">Return</button>
+      </div>
+    </form>
+  </section>
+
+  <section hidden id="app">
+    <div class="toolbar">
+      <button class="primary" id="newCase">+ New assessment</button>
+      <button id="demo">Demonstration case</button>
+      <button id="historyButton">My assessments</button>
+      <button id="consentButton">Research consent</button>
+    </div>
+
+    <section class="panel" hidden id="history">
+      <h3>Assessment history</h3>
+      <div id="historyRows"></div>
+    </section>
+
+    <div class="workspace" id="workspace">
+      <section class="panel">
+        <h3>01 · Clinical history</h3>
+        <form id="preForm">
+          <fieldset id="contextFields">
+            <label class="field">
+              <span>Case source</span>
+              <select id="source">
+                <option value="synthetic">Fictional case</option>
+                <option disabled value="patient_derived">Patient-derived (not enabled)</option>
+              </select>
+            </label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <label class="field">
+                <span>Age group</span>
+                <select id="age" required>
+                  <option value="">Select</option>
+                  <option value="infant">Infant</option>
+                  <option value="child">Child</option>
+                  <option value="adolescent">Adolescent</option>
+                  <option value="adult">Adult</option>
+                  <option value="older_adult">Older adult</option>
+                  <option value="unknown">Unknown</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Sex</span>
+                <select id="sex" required>
+                  <option value="">Select</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                  <option value="other">Other</option>
+                  <option value="unknown">Unknown</option>
+                </select>
+              </label>
+            </div>
+            <p class="muted" id="vignette">Use de-identified clinical findings only.</p>
+
+            <label class="field">
+              <span>Clinical history and phenotype</span>
+              <textarea autocomplete="off" id="phenotype" maxlength="2500" placeholder="Presenting symptoms, age at onset, clinical course, family history and relevant investigations. Do not include identifying information." rows="5"></textarea>
+            </label>
+            <div class="decoder-box" id="phenotypeDecoder">
+              <div class="decoder-header">
+                <b>Clinical features for review</b>
+                <div style="display:flex;gap:6px"><button class="mini" id="clearPhenotype" type="button">Clear</button></div>
+              </div>
+              <div id="decodedSummary" class="muted">Enter a brief clinical history to identify terms that may warrant further review. Suggestions are not confirmed findings.</div>
+              <div id="decodedChips" style="margin-top:4px"></div>
+            </div>
+
+            <label style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;cursor:pointer">
+              <input id="deidentified" required type="checkbox"/> No patient identifiers included
+            </label>
+          </fieldset>
+
+          <div class="clinical-gate" id="clinicalGate">
+            <h4>Established infectious diagnoses</h4>
+            <div class="infection-list">
+              <label><input class="infect" form="scoreForm" type="checkbox" value="HIV"/> HIV</label>
+              <label><input class="infect" form="scoreForm" type="checkbox" value="Tuberculosis"/> Tuberculosis</label>
+              <label><input class="infect" form="scoreForm" type="checkbox" value="Malaria"/> Malaria</label>
+              <label><input class="infect" form="scoreForm" type="checkbox" value="Chronic hepatitis B"/> Chronic hepatitis B</label>
+              <label><input class="infect" form="scoreForm" type="checkbox" value="Chronic hepatitis C"/> Chronic hepatitis C</label>
+              <label><input class="infect" form="scoreForm" type="checkbox" value="Other confirmed infection"/> Other confirmed infection</label>
+            </div>
+
+            <label class="field">
+              <span>Other established chronic condition</span>
+              <select form="scoreForm" id="chronic">
+                <option value="">None / not established</option>
+                <option>Sickle cell disease</option>
+                <option>Diabetes mellitus</option>
+                <option>Chronic kidney disease</option>
+                <option>Established cardiac disease</option>
+                <option>Autoimmune / inflammatory disease</option>
+                <option>Malignancy</option>
+                <option>Other established chronic disease</option>
+              </select>
+            </label>
+
+            <div hidden id="gateFields">
+              <label class="field">
+                <span>Does the known condition explain the current findings?</span>
+                <select form="scoreForm" id="explains">
+                  <option value="">Not assessed / no known condition</option>
+                  <option value="yes">Yes — adequately explained</option>
+                  <option value="partial">Partly — some findings remain unexplained</option>
+                  <option value="no">No — findings remain unexplained</option>
+                  <option value="uncertain">Uncertain</option>
+                </select>
+              </label>
+              <label class="field" id="independentField">
+                <span>Are there important findings not explained by the known condition?</span>
+                <select form="scoreForm" id="independent">
+                  <option value="">Not assessed</option>
+                  <option value="yes">Yes — unexplained findings remain</option>
+                  <option value="no">No — all findings are explained</option>
+                  <option value="uncertain">Uncertain</option>
+                </select>
+                <div class="option-muted-hint" id="independentHint">Select clinically consistent responses.</div>
+              </label>
+              <div aria-live="polite" id="gateConflict" role="status"></div>
+            </div>
+          </div>
+
+          <fieldset id="preFields">
+            <hr/>
+            <b>Initial clinical judgement</b>
+            <p style="margin:4px 0 8px">Further rare-disease evaluation warranted?</p>
+            <div class="choices" style="gap:16px">
+              <label style="cursor:pointer"><input name="pre" required type="radio" value="yes"/> Yes</label>
+              <label style="cursor:pointer"><input name="pre" required type="radio" value="no"/> No</label>
+            </div>
+            <div class="toolbar">
+              <button class="primary">Record initial judgement</button>
+            </div>
+          </fieldset>
+        </form>
+        <p class="muted" id="preStatus"></p>
+      </section>
+
+      <section class="panel">
+        <h3>02 · Phenotype assessment</h3>
+        <form id="scoreForm">
+          <fieldset disabled id="scoreFields">
+            <div class="shortcut-bar">
+              <b>Keyboard shortcuts:</b> Select a question and press Y (Yes), N (No) or U (Unknown). Record Unknown only when information is unavailable.
+            </div>
+
+            <label class="field">
+              <span>Clinical phenotype category <span class="auto-badge" id="gatewayModeBadge">Select</span></span>
+              <select id="gateway" required>
+                <option value="">Select clinical domain</option>
+                <option value="Unresolved">Unresolved</option>
+                <option value="Infectious / acquired">Infectious / acquired</option>
+                <option value="Neuromuscular">Neuromuscular</option>
+                <option value="Neurodevelopmental">Neurodevelopmental</option>
+                <option value="Metabolic">Metabolic</option>
+                <option value="Haematological">Haematological</option>
+                <option value="Immunological">Immunological</option>
+                <option value="Cardiovascular">Cardiovascular</option>
+                <option value="Renal">Renal</option>
+                <option value="Gastrointestinal">Gastrointestinal</option>
+                <option value="Connective tissue">Connective tissue</option>
+                <option value="Endocrine">Endocrine</option>
+                <option value="Ophthalmological">Ophthalmological</option>
+                <option value="Hearing-related">Hearing-related</option>
+                <option value="Dermatological">Dermatological</option>
+                <option value="Skeletal">Skeletal</option>
+                <option value="Hereditary cancer">Hereditary cancer</option>
+                <option value="Multisystem / unresolved">Multisystem / unresolved</option>
+              </select>
+            </label>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <label class="field"><span>Organ systems involved</span><select id="systems" required></select></label>
+              <label class="field"><span>Healthcare professionals consulted</span><select id="hcp" required></select></label>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+              <h4 style="margin:0">Rare-disease red flags</h4>
+              <div style="display:flex;gap:6px"><button class="mini" id="applyDecodedHints" type="button" disabled>Review suggested findings</button><button class="mini" id="fillRemainingNo" type="button">Mark unanswered as Unknown</button><button class="mini" id="clearAnswers" type="button">Clear responses</button></div>
+            </div>
+
+            <div class="progressline" style="margin-top:8px">
+              <strong id="progressText">0 / 12 answered</strong>
+              <progress id="progress" max="12" value="0"></progress>
+            </div>
+            <div id="questions"></div>
+            <div class="toolbar">
+              <button class="primary">Assess phenotype</button>
+            </div>
+          </fieldset>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h3>03 · Assessment findings</h3>
+        <div class="signal" id="signal">
+          <small>RARE-DISEASE SIGNAL</small>
+          <strong id="level">—</strong>
+          <span id="status">Awaiting assessment</span>
+        </div>
+        <div hidden id="details">
+          <div class="report-context" id="reportContext"></div>
+          <h4>Assessment of established diagnoses</h4>
+          <p id="gate"></p>
+          <h4>Contributing clinical features</h4>
+          <ul id="flags"></ul>
+          <h4>Clinical phenotype category</h4>
+          <p id="gatewayOut"></p>
+          <h4>Clinical discordance</h4>
+          <p id="discord"></p>
+          <h4>Recommended action</h4>
+          <p id="action"></p>
+          <button id="printReport" type="button">Print assessment summary</button>
+        </div>
+        <hr/>
+        <form id="postForm">
+          <fieldset disabled id="postFields">
+            <b>Final clinical judgement</b>
+            <p style="margin:4px 0 8px">Further rare-disease evaluation warranted?</p>
+            <div class="choices" style="gap:16px">
+              <label style="cursor:pointer"><input name="post" required type="radio" value="yes"/> Yes</label>
+              <label style="cursor:pointer"><input name="post" required type="radio" value="no"/> No</label>
+            </div>
+            <div class="toolbar">
+              <button class="primary">Complete assessment</button>
+            </div>
+          </fieldset>
+        </form>
+        <button hidden id="nextCase" type="button">Next case</button>
+        <p class="muted" id="postStatus"></p>
+      </section>
+    </div>
+  </section>
+</main>
+
+<footer>African Rare Disease Research Centre · Investigational use only · v0.4<br>Helpline: <a href="tel:+256200993232" style="color:inherit;text-decoration:underline">+256 200 993 232</a></footer>
+
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const URL='https://yftzpnronkjfwoeaycjc.supabase.co';
+const PUBLIC_KEY='sb_publishable_moQHE8yG3Mlk6CDL0vXc4Q_oUJZz-gp';
+const CONSENT_VERSION='PHENRA-CONSENT-v1.0';
+const CONSENT_TEXT="PHENRA (Phenotype-based Rare-disease Assessment) is a structured clinical decision-support instrument developed by the African Rare Disease Research Centre (ARRC) to support recognition of clinical patterns suggestive of rare diseases and inform further diagnostic evaluation.\n\nThe research programme evaluates PHENRA's clinical utility through structured fictional case assessments across healthcare settings.\n\n• Participation in the PHENRA research programme is voluntary.\n• PHENRA is a clinical decision-support instrument under evaluation, designed to complement professional clinical judgement and inform further diagnostic evaluation.\n• Professional profile information, structured assessment responses and clinical decisions before and after PHENRA assessment may be collected to support the research.\n• Please use fictional cases only and avoid entering patient-identifying information.\n• Research findings may be shared through scientific publications and presentations in aggregate or de-identified form.\n• Participants are free to discontinue their involvement at any time.\n\nResearch enquiries: phenra@africanraredisease.org | +256 200 993 232";
+
+const $=id=>document.getElementById(id);
+const show=(id,v=true)=>$(id).hidden=!v;
+const notice=t=>$('notice').textContent=t||'';
+const val=id=>$(id).value;
+const radio=n=>document.querySelector(`input[name="${n}"]:checked`)?.value;
+const infections=()=>[...document.querySelectorAll('.infect:checked')].map(e=>e.value);
+
+let enrolmentOpen=false;
+let db,session,caseId=null,requestId=null,demoMode=false,busy=false;
+let manualGatewayOverride=false, latestSuggestedFlags={};
+
+const qs=[
+  ['family','Similar unexplained condition in a biological relative?'],
+  ['earlydeath','Unexplained childhood deaths or similarly severe familial illness?'],
+  ['congenital','Congenital abnormality or unusual physical phenotype?'],
+  ['development','Developmental delay, regression or loss of previously acquired ability?'],
+  ['progressive','Progressive, degenerative or recurrent unexplained course?'],
+  ['unusual','Presentation unusually early, severe or recurrent for the presumed common condition?'],
+  ['unexplained','Important findings remain unexplained after ordinary clinical evaluation?'],
+  ['misdx','Previous diagnosis reversed or repeatedly changed?'],
+  ['treatfail','Appropriate treatment failed to produce the expected clinical course?'],
+  ['objective','Persistent unexplained laboratory, imaging, pathology or physiological abnormality?'],
+  ['commonfail','Does the presumed common diagnosis fail to explain important parts of the phenotype?'],
+  ['gestalt','Does the overall combination appear clinically unusual or internally discordant?']
+];
+
+const groups=[
+  ['Family history and development',['family','earlydeath','congenital','development']],
+  ['Clinical course and treatment response',['progressive','unusual','treatfail']],
+  ['Persistent findings and diagnostic history',['unexplained','misdx']],
+  ['Objective findings and clinical discordance',['objective','commonfail','gestalt']]
+];
+
+// Phenotype & Gateway Intelligence Engine (deterministic clinical pattern + red-flag cue detector)
+const PHENOTYPE_RULES=[
+  {gateway:'Neuromuscular',label:'Progressive / proximal motor weakness',terms:['weakness','gowers','walking','walk','running','run','muscle','myopathy','contracture','motor','creatine kinase','ck ','hypotonia','wheelchair'],flags:{progressive:'1',unexplained:'1'}},
+  {gateway:'Neurodevelopmental',label:'Neurodevelopmental delay / regression / seizures',terms:['developmental','delay','regression','seizure','seizures','intellectual','speech','milestone','autism','ataxia','hypotonia'],flags:{development:'1',unexplained:'1'}},
+  {gateway:'Metabolic',label:'Metabolic / episodic decompensation pattern',terms:['hypoglycemia','hypoglycaemia','metabolic','acidosis','ketosis','fasting','encephalopathy','hyperammonemia','lactate','dark urine','myoglobinuria'],flags:{unusual:'1',objective:'1'}},
+  {gateway:'Haematological',label:'Unexplained anaemia / haemolysis / jaundice',terms:['anaemia','anemia','jaundice','haemolysis','hemolysis','reticulocyte','transfusion','splenomegaly','cytopenia','sickle'],flags:{objective:'1'}},
+  {gateway:'Immunological',label:'Recurrent severe / opportunistic infections',terms:['recurrent infection','recurrent pneumonia','pneumonia','otitis','abscess','immunodeficiency','lymphopenia','immunoglobulin','opportunistic'],flags:{unusual:'1',treatfail:'1'}},
+  {gateway:'Cardiovascular',label:'Cardiomyopathy / arrhythmia / sudden cardiac risk',terms:['cardiomyopathy','arrhythmia','syncope','presyncope','palpitations','hypertrophic','lvH','left ventricular','bradycardia','sudden death'],flags:{objective:'1'}},
+  {gateway:'Renal',label:'Glomerular / tubular / renal dysfunction',terms:['proteinuria','haematuria','hematuria','renal','kidney','nephrotic','nephritis','creatinine','egfr'],flags:{objective:'1'}},
+  {gateway:'Gastrointestinal',label:'Chronic GI / malabsorption / organomegaly',terms:['abdominal pain','diarrhea','diarrhoea','vomiting','constipation','malabsorption','steatorrhoea','coeliac','celiac','hepatomegaly','cholestasis'],flags:{unexplained:'1'}},
+  {gateway:'Endocrine',label:'Endocrine / growth / thyroid / glycaemic phenotype',terms:['thyroid','tsh','free t4','hypothyroidism','short stature','growth failure','adrenal','precocious','diabetes'],flags:{objective:'1'}},
+  {gateway:'Ophthalmological',label:'Retinal / visual / ocular phenotype',terms:['retinal','retinitis','night blindness','dim light','visual loss','vision','cataract','optic','nystagmus'],flags:{objective:'1'}},
+  {gateway:'Hearing-related',label:'Sensorineural / early hearing loss',terms:['hearing loss','sensorineural','deafness','auditory','tinnitus'],flags:{objective:'1'}},
+  {gateway:'Dermatological',label:'Cutaneous / photosensitivity / ichthyosis pattern',terms:['ichthyosis','photosensitivity','blister','erythroderma','cutaneous','skin lesion','rash'],flags:{objective:'1'}},
+  {gateway:'Skeletal',label:'Skeletal dysplasia / fractures / dysmorphism',terms:['fracture','skeletal','dysplasia','scoliosis','short stature','dysmorphic','limb'],flags:{congenital:'1'}},
+  {gateway:'Hereditary cancer',label:'Early-onset / familial / multiple neoplasia',terms:['cancer','carcinoma','sarcoma','tumour','tumor','polyposis','malignancy','neoplasm'],flags:{unusual:'1'}}
+];
+
+const FAMILY_TERMS=['family history','biological relative','maternal uncle','paternal uncle','brother','sister','sibling','cousin','mother had','father had','similar illness','familial'];
+const EARLY_DEATH_TERMS=['died in infancy','childhood death','sudden death','died at age','died young','early death'];
+const CONGENITAL_TERMS=['congenital','at birth','since birth','dysmorphic','cleft','polydactyly','syndromic'];
+const MISDX_TERMS=['misdiagnosed','wrong diagnosis','diagnosis changed','reversed','treated for malaria','treated for typhoid','presumed malaria'];
+const TREATFAIL_TERMS=['no improvement','failed to improve','refractory','despite treatment','poor response','relapsed','unresponsive'];
+const UNEXPLAINED_TERMS=['unexplained','idiopathic','unknown cause','no clear cause','inconclusive','normal workup','negative testing'];
+
+function decodePhenotype(){
+  const raw=val('phenotype')||'';
+  const low=raw.toLowerCase();
+  const summary=$('decodedSummary');
+  const chips=$('decodedChips');
+  const syncBtn=$('applyDecodedHints');
+  chips.replaceChildren();
+  latestSuggestedFlags={};
+
+  if(low.trim().length<6){
+    summary.textContent='Enter a brief clinical history to identify terms that may warrant further review. Suggestions are not confirmed findings.';
+    syncBtn.disabled=true;
+    if(!manualGatewayOverride){
+      $('gateway').value='';
+      $('gatewayModeBadge').textContent='Select category';
+    }
+    return;
+  }
+
+  const matchedClusters=[];
+  for(const rule of PHENOTYPE_RULES){
+    const hits=rule.terms.filter(t=>low.includes(t));
+    if(hits.length){
+      matchedClusters.push({...rule,score:hits.length,hits});
+      Object.assign(latestSuggestedFlags,rule.flags);
+    }
+  }
+  matchedClusters.sort((a,b)=>b.score-a.score);
+
+  if(FAMILY_TERMS.some(t=>low.includes(t))) latestSuggestedFlags.family='1';
+  if(EARLY_DEATH_TERMS.some(t=>low.includes(t))) latestSuggestedFlags.earlydeath='1';
+  if(CONGENITAL_TERMS.some(t=>low.includes(t))) latestSuggestedFlags.congenital='1';
+  if(MISDX_TERMS.some(t=>low.includes(t))) latestSuggestedFlags.misdx='1';
+  if(TREATFAIL_TERMS.some(t=>low.includes(t))) latestSuggestedFlags.treatfail='1';
+  if(UNEXPLAINED_TERMS.some(t=>low.includes(t))) latestSuggestedFlags.unexplained='1';
+
+  let autoGw='Unresolved';
+  if(matchedClusters.length>1 && matchedClusters[0].score===matchedClusters[1].score){
+    autoGw='Multisystem / unresolved';
+  }else if(matchedClusters.length===1){
+    autoGw=matchedClusters[0].gateway;
+  }else if(matchedClusters.length>1){
+    autoGw=matchedClusters[0].score>=matchedClusters[1].score+2 ? matchedClusters[0].gateway : 'Multisystem / unresolved';
+  }
+
+  if(!manualGatewayOverride){
+    $('gateway').value='';
+    $('gatewayModeBadge').textContent='Suggested: '+autoGw;
+  }
+
+  const flagCount=Object.keys(latestSuggestedFlags).length;
+  syncBtn.disabled=flagCount===0||$('scoreFields').disabled;
+
+  if(matchedClusters.length || flagCount){
+    summary.innerHTML=`Clinical categories for review: <b>${matchedClusters.length}</b>. Suggested category: <b>${autoGw}</b>. Potential findings requiring confirmation: <b>${flagCount}</b>.`;
+    matchedClusters.slice(0,4).forEach(m=>{
+      const span=document.createElement('span');
+      span.className='tag-chip';
+      span.textContent=`${m.gateway}: ${m.hits.slice(0,2).join(', ')}`;
+      chips.append(span);
+    });
+    Object.keys(latestSuggestedFlags).forEach(k=>{
+      const span=document.createElement('span');
+      span.className='tag-chip';
+      span.textContent='Review: '+(qs.find(q=>q[0]===k)?.[1]||k);
+      chips.append(span);
+    });
+  }else{
+    summary.textContent='No relevant terms were identified. Continue with your independent clinical assessment.';
+  }
+}
+
+$('phenotype').addEventListener('input',decodePhenotype);
+$('gateway').addEventListener('change',()=>{
+  manualGatewayOverride=true;
+  $('gatewayModeBadge').textContent='Clinician selected';
+});
+$('applyDecodedHints').addEventListener('click',()=>{if($('scoreFields').disabled||busy)return;
+  for(const [id,v] of Object.entries(latestSuggestedFlags)){
+    const el=document.querySelector(`input[name="${id}"][value="${v}"]`);
+    if(el && !$('scoreFields').disabled && radio(id)!=='1'){el.closest('.question').focus();notice('Review the highlighted clinical question and record your judgement.');break;}
+  }
+  progress();
+});
+
+// Render clustered 12-rule matrix with keyboard fast-entry (Y/N/U)
+for(const [group,ids] of groups){
+  const heading=document.createElement('div');
+  heading.className='cluster';
+  heading.textContent=group;
+  $('questions').append(heading);
+  for(const id of ids){
+    const q=qs.find(x=>x[0]===id)[1];
+    const d=document.createElement('div');
+    d.className='question';
+    d.tabIndex=0;
+    d.dataset.qid=id;
+    d.textContent=q;
+    const r=document.createElement('div');
+    r.className='choices';
+    for(const [v,t] of [['1','Yes'],['0','No'],['u','Unknown']]){
+      const l=document.createElement('label'),i=document.createElement('input');
+      i.type='radio';i.name=id;i.value=v;i.required=true;
+      l.append(i,' '+t);r.append(l);
+    }
+    d.append(r);
+    d.addEventListener('keydown',e=>{
+      if($('scoreFields').disabled)return;
+      const map={y:'1',n:'0',u:'u'};
+      const targetVal=map[e.key.toLowerCase()];
+      if(targetVal){
+        const inp=d.querySelector(`input[value="${targetVal}"]`);
+        if(inp){
+          e.preventDefault();
+          inp.checked=true;
+          inp.dispatchEvent(new Event('change',{bubbles:true}));
+          const allRows=[...document.querySelectorAll('.question')];
+          const idx=allRows.indexOf(d);
+          if(idx>=0 && idx+1<allRows.length) allRows[idx+1].focus();
+        }
+      }
+    });
+    $('questions').append(d);
+  }
+}
+
+
+$('clearPhenotype').addEventListener('click',()=>{if($('contextFields').disabled||busy)return;
+  $('phenotype').value='';
+  manualGatewayOverride=false;
+  $('gatewayModeBadge').textContent='Select';
+  decodePhenotype();
+  $('phenotype').focus();
+});
+
+$('clearAnswers').addEventListener('click',()=>{
+  for(const [id] of qs){
+    for(const inp of document.querySelectorAll(`input[name="${id}"]`)) inp.checked=false;
+  }
+  progress();
+});
+
+$('fillRemainingNo').addEventListener('click',()=>{
+  for(const [id] of qs){
+    if(!radio(id)&&!$('scoreFields').disabled){
+      const inp=document.querySelector(`input[name="${id}"][value="u"]`);
+      if(inp && !inp.disabled) inp.checked=true;
+    }
+  }
+  progress();
+});
+
+function progress(){
+  const n=qs.filter(([id])=>radio(id)!==undefined).length;
+  $('progress').value=n;
+  $('progressText').textContent=n+' / 12 answered';
+}
+$('questions').addEventListener('change',progress);
+
+for(const id of ['systems','hcp']){
+  for(const [v,t] of (id==='systems'?[['','Select'],['0','Not established'],['1','One'],['2','Two'],['3','Three'],['4','Four or more']]:[['','Select'],['0','0–1'],['1','2'],['2','3–4'],['3','5–7'],['4','8 or more']])){
+    $(id).add(new Option(t,v));
+  }
+}
+
+// Explanatory gate: mute impossible options dynamically so contradictory answers are prevented
+function syncExplanatoryGateOptions(){
+  const k=!!(infections().length||val('chronic'));
+  show('gateFields',k);
+  $('explains').required=k;
+  $('independent').required=k;
+
+  const exSelect=$('explains');
+  const indSelect=$('independent');
+
+  for(const opt of exSelect.options) opt.disabled=false;
+  for(const opt of indSelect.options) opt.disabled=false;
+
+  if(!k){exSelect.value='';indSelect.value='';}
+  if(k){
+    if(exSelect.value==='yes'){
+      const indYes=[...indSelect.options].find(o=>o.value==='yes');
+      if(indYes){
+        indYes.disabled=true;
+        if(indSelect.value==='yes') indSelect.value='';
+      }
+    }
+    if(exSelect.value==='partial'||exSelect.value==='no'){
+      const indNo=[...indSelect.options].find(o=>o.value==='no');
+      if(indNo){
+        indNo.disabled=true;
+        if(indSelect.value==='no') indSelect.value='';
+      }
+    }
+    if(indSelect.value==='yes'){
+      const exYes=[...exSelect.options].find(o=>o.value==='yes');
+      if(exYes){
+        exYes.disabled=true;
+        if(exSelect.value==='yes') exSelect.value='';
+      }
+    }
+    if(indSelect.value==='no'){
+      for(const v of ['partial','no']){
+        const o=[...exSelect.options].find(x=>x.value===v);
+        if(o){o.disabled=true;if(exSelect.value===v)exSelect.value='';}
+      }
+    }
+  }
+
+  const finalEx=exSelect.value, finalInd=indSelect.value;
+  const conflict=k&&((finalEx==='yes'&&finalInd==='yes')||(['partial','no'].includes(finalEx)&&finalInd==='no'));
+  indSelect.setCustomValidity(conflict?'Review conflicting explanatory answers':'');
+  $('gateConflict').classList.toggle('conflict',conflict);
+  $('gateConflict').textContent=conflict
+    ?'Please review whether the established diagnosis adequately explains the findings.'
+    :k?'Assess red flags in the context of findings not adequately explained by the known condition.':'';
+  $('independentHint').textContent=k
+    ?'Only clinically consistent response combinations are available.'
+    :'Record any established diagnosis before assessing unexplained findings.';
+}
+
+for(const el of document.querySelectorAll('.infect,#chronic,#explains,#independent')){
+  el.addEventListener('change',syncExplanatoryGateOptions);
+}
+
+$('printReport').onclick=()=>{if(!busy)window.print()};
+function page(id){for(const x of ['config','auth','verify','profile','consent','app'])show(x,x===id)}
+
+async function api(action,body={}){
+  const {data,error}=await db.auth.getSession();
+  if(error||!data.session)throw Error('Sign in required');
+  const r=await fetch(URL+'/functions/v1/phenra-score-v04',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','apikey':PUBLIC_KEY,'Authorization':'Bearer '+data.session.access_token},
+    body:JSON.stringify({action,...body})
+  });
+  const raw=await r.text();let j;try{j=JSON.parse(raw)}catch{throw Error('Service returned an invalid response ('+r.status+')')}
+  if(!r.ok)throw Error(j.error||j.message||'Request failed');
+  return j;
+}
+
+async function run(fn){
+  if(busy)return;
+  busy=true;notice('');const panels=['workspace','auth','verify','profile','consent','history'];for(const id of panels)$(id).inert=true;
+  try{await fn()}catch(e){notice(e.message||'Request failed')}finally{busy=false;for(const id of panels)$(id).inert=false}
+}
+
+function reset(){
+  caseId=null;requestId=crypto.randomUUID();demoMode=false;manualGatewayOverride=false;latestSuggestedFlags={};
+  for(const f of ['preForm','scoreForm','postForm'])$(f).reset();
+  $('preFields').disabled=false;$('contextFields').disabled=false;
+  for(const el of $('clinicalGate').querySelectorAll('input,select'))el.disabled=false;
+  show('nextCase',false);$('reportContext').textContent='';
+  $('gatewayModeBadge').textContent='Select';
+  $('scoreFields').disabled=true;decodePhenotype();$('applyDecodedHints').disabled=true;progress();$('postFields').disabled=true;
+  $('preStatus').textContent=$('postStatus').textContent='';
+  $('vignette').textContent='Use de-identified clinical findings only.';
+  $('signal').className='signal';$('level').textContent='—';$('status').textContent='Awaiting assessment';
+  show('details',false);show('history',false);show('workspace');
+  syncExplanatoryGateOptions();
+}
+
+async function route(){
+  const {data,error}=await db.auth.getUser();
+  if(error||!data.user){show('logout',false);page('auth');return}
+  session=data.user;show('logout');$('identity').textContent='Clinical research · v0.4';
+  const p=await db.from('clinician_profiles').select('clinician_id').eq('clinician_id',session.id).maybeSingle();
+  if(p.error)throw p.error;
+  const availability=await db.rpc('phenra_consent_open',{p_version:CONSENT_VERSION});
+  enrolmentOpen=!availability.error&&availability.data===true;
+  if(!p.data){show('profileConsentArea');$('profileConsentCheck').checked=false;$('profileConsentCheck').disabled=!enrolmentOpen;$('profileConsentText').textContent=CONSENT_TEXT||'Approved participant information is not yet available. Consent cannot be recorded at this time.';$('profileConsentStatus').textContent=enrolmentOpen?'Please review the participant information below.':'Research enrolment is not currently open. You may register to access the fictional demonstration.';page('profile');return}
+  page('app');reset();
+}
+
+async function recordConsent(){
+ const {error}=await db.rpc('phenra_enrol_with_consent',{p_version:CONSENT_VERSION,p_accepted:true});
+ if(error)throw error;
+}
+
+async function connect(k){
+  if(k.startsWith('sb_secret_'))throw Error('Secret keys are not permitted');
+  if(k.split('.').length===3){
+    try{const payload=JSON.parse(atob(k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));if(payload.role!=='anon')throw Error()}
+    catch{throw Error('Use only the public anon key')}
+  }else if(!k.startsWith('sb_publishable_'))throw Error('Use a public publishable key');
+  db=createClient(URL,k);await route();
+}
+
+$('configForm').onsubmit=e=>{e.preventDefault();run(()=>connect(val('key').trim()))};
+async function requestAccessCode(email){
+  const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+  if(error)throw error;
+  $('verifyEmail').value=email;$('otp').value='';page('verify');
+  notice('Check your email for the access code, including your junk folder.');
+}
+$('authForm').onsubmit=e=>{e.preventDefault();run(()=>requestAccessCode(val('email').trim()))};
+$('verifyForm').onsubmit=e=>{e.preventDefault();run(async()=>{const {error}=await db.auth.verifyOtp({email:val('verifyEmail').trim(),token:val('otp').trim(),type:'email'});if(error)throw error;$('otp').value='';await route()})};
+$('resend').onclick=()=>run(()=>requestAccessCode(val('verifyEmail').trim()));
+$('backAuth').onclick=()=>{if(!busy){$('otp').value='';page('auth')}};
+$('profileForm').onsubmit=e=>{
+  e.preventDefault();
+  run(async()=>{
+    const {error}=await db.rpc('register_research_profile',{p_country:val('country').trim(),p_designation:val('designation').trim(),p_years:null});
+    if(error)throw error;
+    if(CONSENT_VERSION&&CONSENT_TEXT&&$('profileConsentCheck').checked){try{await recordConsent();}catch(e){await route();notice('Profile registered. Research consent was not recorded: '+e.message);return;}}
+    await route();
+  });
+};
+$('logout').onclick=()=>run(async()=>{const {error}=await db.auth.signOut();if(error)throw error;session=null;$('identity').textContent='';$('profileForm').reset();reset();await route()});
+$('newCase').onclick=()=>{if(busy)return;if(caseId&&!confirm('Start a new assessment? Unsaved responses will be lost.'))return;reset();notice('')};
+$('consentButton').onclick=()=>{
+  if(!enrolmentOpen){notice('Research participation is not currently open. You may access the fictional demonstration.');return}
+  $('consentForm').reset();$('consentText').textContent=CONSENT_TEXT;page('consent');
+};
+$('cancelConsent').onclick=()=>page('app');
+$('consentForm').onsubmit=e=>{e.preventDefault();run(async()=>{await recordConsent();page('app');notice('Consent recorded.')})};
+
+$('preForm').onsubmit=e=>{
+  e.preventDefault();
+  run(async()=>{
+    const r=await api('pre',{requestId,caseSource:val('source'),ageGroup:val('age'),sex:val('sex'),deidentified:$('deidentified').checked,pre:radio('pre')});
+    caseId=r.caseId;
+    $('preFields').disabled=true;$('contextFields').disabled=true;$('scoreFields').disabled=false;
+    $('preStatus').textContent='Initial clinical judgement recorded.';
+    decodePhenotype();
+  });
+};
+
+function hydrate(i){document.querySelectorAll('.infect').forEach(e=>e.checked=i.infections.includes(e.value));for(const k of ['chronic','explains','independent','gateway','systems','hcp'])$(k).value=i[k];for(const [id,v] of Object.entries(i.answers)){const el=document.querySelector(`input[name="${id}"][value="${v}"]`);if(el)el.checked=true}manualGatewayOverride=true;$('gatewayModeBadge').textContent='Recorded';syncExplanatoryGateOptions();}
+function render(r){
+  $('applyDecodedHints').disabled=true;
+  for(const el of $('clinicalGate').querySelectorAll('input,select'))el.disabled=true;
+  progress();
+  $('reportContext').textContent='Case: '+(caseId||'Fictional demonstration')+'\nAge group: '+val('age')+' · Sex: '+val('sex')+'\n'+($('phenotype').value?'Clinical notes (local only): '+$('phenotype').value:'');
+  $('signal').className='signal '+({'HIGH':'high','VERY HIGH':'veryhigh','MODERATE':'moderate','LOW':'low','NOT CLASSIFIED':'review'}[r.level]||'');
+  for(const id of ['level','status','gate','action','discord'])$(id).textContent=r[id]||'';
+  $('flags').replaceChildren();
+  $('gatewayOut').textContent=r.gateway||'';
+  for(const f of r.stop?[{text:'Known condition explains the phenotype; red-flag accumulation was not used for classification.'}]:r.flags||[]){
+    const li=document.createElement('li');li.textContent=f.text;$('flags').append(li);
+  }
+  if(!$('flags').children.length){
+    const li=document.createElement('li');li.textContent='No positive red flags recorded.';$('flags').append(li);
+  }
+  show('details');
+  $('scoreFields').disabled=true;
+  $('postFields').disabled=demoMode;
+}
+
+$('scoreForm').onsubmit=e=>{
+  e.preventDefault();
+  run(async()=>{
+    if(!caseId)throw Error('Record the initial clinical judgement first.');
+    const known=infections().length||val('chronic');
+    const inputs={
+      infections:infections(),
+      chronic:val('chronic'),
+      explains:known?val('explains'):'',
+      independent:known?val('independent'):'',
+      gateway:val('gateway'),
+      systems:Number(val('systems')),
+      hcp:Number(val('hcp')),
+      answers:Object.fromEntries(qs.map(([id])=>[id,radio(id)]))
+    };
+    const result=await api('assess',{caseId,inputs});if(result.inputs)hydrate(result.inputs);render(result);
+  });
+};
+
+$('postForm').onsubmit=e=>{
+  e.preventDefault();
+  run(async()=>{
+    await api('post',{caseId,post:radio('post')});
+    $('postFields').disabled=true;
+    $('postStatus').textContent='Assessment completed.';
+    show('nextCase');
+  });
+};
+
+$('nextCase').onclick=()=>{if(busy)return;reset();notice('')};
+
+$('demo').onclick=()=>run(async()=>{
+  if(caseId&&!confirm('Leave current assessment? Unsaved responses will be lost.'))return;
+  const d=await api('demo');reset();demoMode=true;
+  $('vignette').textContent='Fictional demonstration';
+  $('phenotype').value=d.vignetteText;
+  $('source').value='synthetic';$('age').value='adult';$('sex').value='unknown';
+  $('preFields').disabled=true;$('contextFields').disabled=true;
+  const i=d.phenraInputs;
+  document.querySelectorAll('.infect').forEach(e=>e.checked=i.infections.includes(e.value));
+  $('chronic').value=i.chronic;$('explains').value=i.explains;$('independent').value=i.independent;
+  $('gateway').value=i.gateway;$('gatewayModeBadge').textContent='Recorded: '+i.gateway;
+  $('systems').value=i.systems;$('hcp').value=i.hcp;
+  for(const [id,v] of Object.entries(i.answers)){
+    const el=document.querySelector(`input[name="${id}"][value="${v}"]`);if(el)el.checked=true;
+  }
+  manualGatewayOverride=true;decodePhenotype();syncExplanatoryGateOptions();render(d.result);
+  $('postStatus').textContent='Demonstration only · not recorded in research data.';
+});
+
+$('historyButton').onclick=()=>run(async()=>{
+  const r=await api('history');show('history');show('workspace',false);
+  const target=$('historyRows');target.replaceChildren();
+  if(!r.assessments.length){target.textContent='No assessments recorded.';return}
+  const table=document.createElement('table');const tr=table.insertRow();
+  for(const s of ['Date','Case source','Age group','Classification','Status']){const th=document.createElement('th');th.textContent=s;tr.append(th)}
+  for(const a of r.assessments){
+    const row=table.insertRow();
+    const score=Array.isArray(a.phenra_assessments)?a.phenra_assessments[0]:a.phenra_assessments;
+    const post=score?.post_decisions;
+    for(const s of [new Date(a.created_at).toLocaleDateString(),a.case_source,a.age_group,score?.classification||'Pending',Array.isArray(post)?(post.length?'Completed':'Pending'):post?'Completed':'Pending'])row.insertCell().textContent=s||'—';
+    if(!post||Array.isArray(post)&&!post.length){
+      const b=document.createElement('button');b.textContent='Resume';
+      b.onclick=()=>run(async()=>{
+        reset();caseId=a.case_id;$('source').value=a.case_source;$('age').value=a.age_group;$('sex').value=a.sex;
+        const p=document.querySelector(`input[name="pre"][value="${a.pre_decision==='ESCALATE'?'yes':'no'}"]`);
+        if(p)p.checked=true;
+        $('preFields').disabled=true;$('contextFields').disabled=true;$('scoreFields').disabled=false;
+        if(score){
+          const res=await api('assess',{caseId});
+          if(res.inputs){
+            const i=res.inputs;
+            document.querySelectorAll('.infect').forEach(e=>e.checked=i.infections.includes(e.value));
+            for(const k of ['chronic','explains','independent','gateway','systems','hcp'])$(k).value=i[k];
+            for(const [id,v] of Object.entries(i.answers)){const el=document.querySelector(`input[name="${id}"][value="${v}"]`);if(el)el.checked=true}
+            syncExplanatoryGateOptions();
+          }
+          render(res);
+        }
+      });
+      row.insertCell().append(b);
+    }
+  }
+  target.append(table);
+});
+
+if(PUBLIC_KEY)run(()=>connect(PUBLIC_KEY));
+else{page('auth');$('authForm').querySelectorAll('input,button').forEach(e=>e.disabled=true);notice('Clinical access is not yet configured. Contact the administrator.');}
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(console.warn));
+}
+</script>
+</body>
+</html>
